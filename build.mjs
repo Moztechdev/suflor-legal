@@ -201,6 +201,105 @@ const SUPPORT = {
   },
 };
 
+/// Hesap silme sayfası. Google Play, uygulamayı kurmadan da silme talebi açılabilen bir web adresi istiyor
+/// (Data safety → Delete account URL). Silinenler ve kalanlar ana repodaki `docs/kvkk-envanter.md` §2 ile
+/// birebir aynı olmalı; orası değişirse burası da değişir.
+const DELETION = {
+  tr: {
+    path: "hesap-silme",
+    label: "Hesap silme",
+    title: "Suflör hesabını silme",
+    description: "Suflör hesabını ve verilerini silme talebi.",
+    intro: [
+      `Bu sayfa, Moz Teknoloji ve Tasarım Limited Şirketi tarafından geliştirilen Suflör uygulamasındaki
+       hesabını ve ona bağlı verileri nasıl sildirebileceğini anlatır.`,
+    ],
+    faq: [
+      [
+        "Uygulamadan silme",
+        [
+          `Uygulamada Profil → Hesabı Sil adımlarını izle. Onayladığın anda hesabın ve aşağıda sayılan
+           veriler kalıcı olarak silinir; bu işlem geri alınamaz.`,
+        ],
+      ],
+      [
+        "Uygulamaya erişemiyorsan",
+        [
+          `<a href="mailto:${CONTACT}?subject=Hesap%20silme%20talebi">${CONTACT}</a> adresine, hesabında
+           kullandığın e-posta adresinden "Hesap silme talebi" konulu bir e-posta gönder. Hesabın sana ait
+           olduğunu doğruladıktan sonra hesabını en geç 30 gün içinde siler ve sana bilgi veririz.`,
+        ],
+      ],
+      [
+        "Silinen veriler",
+        [
+          `Profil bilgilerin (ad, e-posta, profil fotoğrafı), yüklediğin ya da ürettirdiğin senaryolar ve
+           bunların karakter ve replikleri, yapay zekâ sihirbazına yazdıkların, kayıtlarının bilgileri,
+           sözleşme onay kayıtların, destek yazışmaların ve kullanılmamış kredilerin.`,
+        ],
+      ],
+      [
+        "Saklanmaya devam eden veriler",
+        [
+          `Satın alma kayıtları: mali kayıt ve iade yükümlülükleri nedeniyle saklanır, ancak hesabınla
+           bağlantısı kaldırılır.`,
+          `Hoş geldin hediyesinin kişi başına bir kez verilmesi için e-posta adresin kötüye kullanımı önleme
+           kaydında tutulur.`,
+          `Kullanım olayları hesabından ayrılarak anonimleşir ve en geç 180 gün içinde otomatik olarak silinir.`,
+          `Galerine kaydettiğin videolar zaten bizim sunucularımızda değil, yalnızca senin cihazında durur.`,
+        ],
+      ],
+    ],
+    closing: `Ayrıntılar için <a href="{PRIVACY}">Aydınlatma Metni</a>'ne bakabilirsin.`,
+  },
+  en: {
+    path: "en/delete-account",
+    label: "Delete account",
+    title: "Delete your Suflor account",
+    description: "Request deletion of your Suflor account and data.",
+    intro: [
+      `This page explains how to delete your account, and the data linked to it, in Suflor — the app developed
+       by Moz Teknoloji ve Tasarım Limited Şirketi.`,
+    ],
+    faq: [
+      [
+        "Delete from the app",
+        [
+          `In the app, go to Profile → Delete Account. As soon as you confirm, your account and the data listed
+           below are permanently deleted; this cannot be undone.`,
+        ],
+      ],
+      [
+        "If you cannot access the app",
+        [
+          `Email <a href="mailto:${CONTACT}?subject=Account%20deletion%20request">${CONTACT}</a> from the email
+           address on your account, with the subject "Account deletion request". Once we have confirmed the
+           account is yours, we delete it within 30 days at the latest and let you know.`,
+        ],
+      ],
+      [
+        "What is deleted",
+        [
+          `Your profile (name, email, profile photo), the scripts you uploaded or generated with their
+           characters and lines, what you wrote into the AI scene wizard, your recording details, your consent
+           records, your support conversations and your unused credits.`,
+        ],
+      ],
+      [
+        "What is kept",
+        [
+          `Purchase records: kept for accounting and refund obligations, but no longer linked to your account.`,
+          `Your email address stays in an abuse-prevention record so the welcome gift is given only once per
+           person.`,
+          `Usage events are detached from your account and deleted automatically within 180 days at the latest.`,
+          `Videos you saved to your gallery were never on our servers; they stay on your device only.`,
+        ],
+      ],
+    ],
+    closing: `For details, see the <a href="{PRIVACY}">Privacy Notice</a>.`,
+  },
+};
+
 /// Destek sayfasından gizlilik politikasına giden yol, dile göre değişiyor (tr → gizlilik, en →
 /// en/privacy) ve sayfanın derinliğine göre relative çözülmesi gerekiyor.
 const PRIVACY_PATH = { tr: "aydinlatma-metni", en: "en/privacy-notice" };
@@ -604,6 +703,15 @@ function indexPage(published) {
     )
     .join("\n");
 
+  const deletionLinks = ["tr", "en"]
+    .map(
+      (locale) =>
+        `        <li><a href="${DELETION[locale].path}/">${escapeHtml(DELETION[locale].label)}</a> <span>${
+          locale === "tr" ? "Türkçe" : "English"
+        }</span></li>`,
+    )
+    .join("\n");
+
   return layout({
     path: "",
     locale: "tr",
@@ -621,12 +729,13 @@ ${thirdPartyLinks}
       <h2>Destek</h2>
       <ul class="docs">
 ${supportLinks}
+${deletionLinks}
       </ul>`,
   });
 }
 
-function supportPage(locale) {
-  const page = SUPPORT[locale];
+function supportPage(locale, pages = SUPPORT) {
+  const page = pages[locale];
   const meta = LOCALE_META[locale];
   const other = locale === "tr" ? "en" : "tr";
   const up = upTo(page.path);
@@ -639,7 +748,7 @@ function supportPage(locale) {
     .join("\n");
 
   const body = `      <h1>${escapeHtml(page.title)}</h1>
-      <p class="switch"><a href="${up}${SUPPORT[other].path}/">${meta.other}</a></p>
+      <p class="switch"><a href="${up}${pages[other].path}/">${meta.other}</a></p>
 ${paragraphs(page.intro)}
 ${faq}
       <p>${resolve(page.closing)}</p>
@@ -892,6 +1001,14 @@ async function main() {
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, thirdPartyPage(locale), "utf8");
     console.log(`yazıldı: docs/${THIRD_PARTY[locale].path}/index.html`);
+  }
+
+  // Play'in Data safety formundaki hesap silme adresi; veritabanına bakmıyor.
+  for (const locale of ["tr", "en"]) {
+    const target = join(OUT, DELETION[locale].path, "index.html");
+    await mkdir(dirname(target), { recursive: true });
+    await writeFile(target, supportPage(locale, DELETION), "utf8");
+    console.log(`yazıldı: docs/${DELETION[locale].path}/index.html`);
   }
 
   for (const entry of MOVED) {
